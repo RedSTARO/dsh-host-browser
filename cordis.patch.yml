@@ -1,0 +1,4 @@
+- insert:
+    - id: local-host-browser
+      name: '@local/dsh-host-browser'
+      config: {}

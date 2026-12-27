@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "主机浏览器",
+    "description": "右侧栏 → 主机浏览器：输入 HTTP(S) 网址。主机代理网页、脚本与接口，当前设备隔离运行 JavaScript 并渲染。localhost 指向主机。仅打开可信网站，不支持 WebSocket 和部分第三方登录。"
+  }
+}

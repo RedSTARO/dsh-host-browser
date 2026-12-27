@@ -1,0 +1,49 @@
+{
+  "name": "@local/dsh-host-browser",
+  "version": "1.2.1",
+  "description": "Host HTTP relay and client-side web viewer for the DSH right sidebar",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "dsh": "^0.3.0-rc.2",
+    "node": ">=20"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "browser.js",
+    "client.js",
+    "locale/*.json",
+    "icon.svg",
+    "cordis.patch.yml",
+    "NOTICE.txt"
+  ],
+  "scripts": {
+    "build": "esbuild src/panel.js --bundle --format=iife --target=es2022 --loader:.css=text --minify --outfile=client.js",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "es-module-lexer": "3.0.6",
+    "esbuild": "0.28.2",
+    "parse5": "8.0.1",
+    "postcss-value-parser": "4.2.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}

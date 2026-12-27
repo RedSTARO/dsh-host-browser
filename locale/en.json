@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Host browser",
+    "description": "Open Host browser in the right sidebar. The host proxies websites, scripts and APIs. This device runs JavaScript in an isolated frame. Localhost refers to the host. Use trusted sites only. WebSockets and some third-party sign-ins are unsupported."
+  }
+}
