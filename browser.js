@@ -184,6 +184,7 @@ export function createBrowserService() {
   const cookies = cookieStore()
   let active = 0
   async function fetch(request) {
+    if (lifetime.signal.aborted) return failure('network',503)
     if (request.method !== 'POST' || request.headers.get('x-dsh-browser') !== '1' ||
         request.headers.get('content-type') !== 'application/json') return failure('invalid',400)
     if (active >= 32) return failure('busy',429)
@@ -192,9 +193,11 @@ export function createBrowserService() {
     let released = false
     const release = () => { if (!released) { active--; released=true } }
     try {
+      signal.throwIfAborted()
       let {url,page,kind,tab,method,fields,body} = await parseRequest(request)
       let cross = false
       for (let hop=0;hop<=6;hop++) {
+        signal.throwIfAborted()
         // Once a chain leaves the page origin it may not regain credentials or local access.
         cross ||= url.origin !== page.origin
         if (cross && !readOnly(method)) reject('restricted')

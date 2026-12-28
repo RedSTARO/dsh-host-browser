@@ -1,6 +1,6 @@
 import {parse as lex} from 'es-module-lexer/js'
 import {bridge} from './bridge.js'
-import {decode,resolveWeb} from './viewer.js'
+import {decode,resolveWeb} from './web.js'
 
 const jsText=(s)=>JSON.stringify(s).replaceAll('<','\\u003c')
 export function base64(bytes) {

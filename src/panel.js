@@ -1,4 +1,5 @@
-import { buildPage, resolveWeb } from './viewer.js'
+import { buildPage } from './viewer.js'
+import { resolveWeb } from './web.js'
 import { base64, rewriteScript, checkAsset, frameSandbox } from './dynamic.js'
 import css from './ui.css'
 
@@ -60,7 +61,9 @@ window.__ModuleLoader__.load({
       return h('svg',{width:size,height:size,className,style,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',
         strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:paths[name]}))
     }
-    function Panel({t}) {
+    function Panel({t,useTabInfo}) {
+      // DSH keeps hidden tabs mounted. Only a removed tab or an unmount owns cancellation.
+      const {tab:{signal:tabSignal}}=useTabInfo()
       const [url,setUrl]=useState(''),[error,setError]=useState(''),[pending,setPending]=useState(false)
       const [page,setPage]=useState(null),[progress,setProgress]=useState(null)
       const [issue,setIssue]=useState(''),[tab]=useState(randomId)
@@ -80,16 +83,26 @@ window.__ModuleLoader__.load({
         task.current?.abort();task.current=null;setPending(false);setProgress(null);setUrl(current());setError('')
       }
       useEffect(()=>{
+        if(tabSignal.aborted)return
         const message=e=>{void dispatch.current(e)}
+        const close=()=>{
+          window.removeEventListener('message',message)
+          tabSignal.removeEventListener('abort',close)
+          task.current?.abort();lifetime.current?.abort()
+        }
         window.addEventListener('message',message)
-        return ()=>{window.removeEventListener('message',message);task.current?.abort();lifetime.current?.abort()}
-      },[])
+        tabSignal.addEventListener('abort',close,{once:true})
+        return close
+      },[tabSignal])
       useEffect(()=>{
-        if(!page?.nonce||pending||error)return
+        if(tabSignal.aborted||!page?.nonce||pending||error)return
         const timeout=setTimeout(()=>{if(ready.current!==page.nonce)setIssue(t('blocked'))},10000)
-        return ()=>clearTimeout(timeout)
-      },[pending,error,page?.nonce,t])
+        const clear=()=>clearTimeout(timeout)
+        tabSignal.addEventListener('abort',clear,{once:true})
+        return ()=>{tabSignal.removeEventListener('abort',clear);clear()}
+      },[tabSignal,pending,error,page?.nonce,t])
       async function visit(raw,position,source,options={}) {
+        if(tabSignal.aborted)return
         const target=resolveWeb(raw)
         task.current?.abort()
         setError('');setIssue('');setProgress(null);setUrl(raw);editing.current=false
@@ -101,7 +114,9 @@ window.__ModuleLoader__.load({
           const doc=await load(target,source,signal,tab,{kind:'navigate',...options})
           const result=await buildPage(doc,asset,signal,(done,total)=>{if(!signal.aborted)setProgress({done,total})},randomId())
           if(signal.aborted)return
-          lifetime.current?.abort();lifetime.current=new AbortController()
+          // buildPage's CSS loader retains this signal. Hand it over to the
+          // displayed page so cancelling address edits cannot disable it.
+          lifetime.current?.abort();lifetime.current=controller;task.current=null
           record(doc.url,position)
           setPage({...result,url:doc.url,status:doc.status})
           if(!editing.current)setUrl(doc.url)
