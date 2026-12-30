@@ -1,23 +1,170 @@
-.lhb{height:100%;width:100%;display:flex;flex-direction:column;overflow:hidden;font-size:13px;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);container-type:inline-size}
-.lhb form,.lhb footer,.lhb .address{display:flex;align-items:center;gap:2px;flex:none}
-.lhb form{padding:6px 8px 9px;border-bottom:1px solid var(--dsw-alias-border-l1)}
-.lhb .address{margin-left:4px;flex:1;min-width:0;border-radius:18px;padding:1px 2px 1px 12px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l2)}
-.lhb input{width:0;min-width:0;flex:1;color:inherit;font:inherit;outline:none;border:none;background:none;padding:0;height:30px}
-.lhb input::placeholder{color:var(--dsw-alias-label-secondary)}
-.lhb button{box-sizing:border-box;display:grid;place-items:center;cursor:pointer;min-width:30px;min-height:30px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;padding:5px}
-.lhb button:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
-.lhb button:disabled{opacity:.35;cursor:default}
-.lhb .address:focus-within,.lhb button:focus-visible,.lhb .screen:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px}
-.lhb .address button,.lhb .accent{color:var(--dsw-alias-brand-primary)}
-.lhb .screen{flex:1;min-height:0;position:relative;overflow:hidden;outline:none}
-.lhb iframe{display:block;width:100%;height:100%;border:0;background:Canvas;color-scheme:light}
-.lhb footer{flex-wrap:wrap;overflow-wrap:anywhere}
-.lhb .issue{flex:none;padding:5px 12px;max-height:80px;overflow:auto;overflow-wrap:anywhere;color:var(--dsw-alias-state-warn-primary);border-top:1px solid var(--dsw-alias-border-l1);font-size:12px}
-.lhb .issue summary{cursor:pointer}
-.lhb .message{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;height:100%;padding:0 18px;gap:10px;color:var(--dsw-alias-label-secondary);line-height:1.6;overflow:auto}
-.lhb .message span{max-width:260px;overflow-wrap:anywhere}.lhb .message strong{font-size:15px;color:var(--dsw-alias-label-primary)}
-.lhb .message[role=alert] span{color:var(--dsw-alias-state-error-primary)}
-.lhb footer{padding:2px 8px 2px 12px;min-height:30px;gap:5px;border-top:1px solid var(--dsw-alias-border-l1);font-size:12px;color:var(--dsw-alias-label-secondary)}
-.lhb footer span{margin-right:auto}.lhb progress{height:3px;width:100%;accent-color:var(--dsw-alias-brand-primary);position:absolute;top:0;left:0}
-@media(pointer:coarse){.lhb button{min-width:38px;min-height:40px}.lhb input{font-size:16px}}
-@container(max-width:320px){.lhb form{flex-wrap:wrap;justify-content:center;padding:5px}.lhb .address{order:-1;flex-basis:100%;margin:0}}
+/* The browser tab follows the DSH sidebar browser's compact toolbar, not the
+   larger Settings input. Only the controls expand on touch screens. */
+.lhb {
+  --lhb-control: 28px;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  container-type: inline-size;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-base);
+  font-size: 13px;
+  line-height: 20px;
+}
+.lhb-toolbar {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  box-sizing: border-box;
+  height: calc(var(--lhb-control) + 10px);
+  padding: 5px 6px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+}
+.lhb-tool, .lhb-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--lhb-control);
+  height: var(--lhb-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lhb-tool:disabled { opacity: 0.4; cursor: default; }
+@media (hover: hover) {
+  .lhb-tool:hover:not(:disabled), .lhb-action:hover {
+    color: var(--dsw-alias-label-primary);
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+.lhb-tool:active:not(:disabled), .lhb-action:active {
+  background: var(--dsw-alias-interactive-bg-active);
+}
+.lhb button:focus-visible, .lhb summary:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px;
+}
+.lhb-address { position: relative; flex: 1 1 auto; min-width: 0; }
+.lhb-address input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--lhb-control);
+  padding: 0 calc(var(--lhb-control) + 6px) 0 9px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.lhb-address input::placeholder { color: var(--dsw-alias-label-tertiary); }
+.lhb-address input[aria-invalid=true] { border-color: var(--dsw-alias-state-error-primary); }
+.lhb-address input:focus { outline: 1px solid var(--dsw-alias-state-business-primary); outline-offset: -1px; }
+.lhb-address .lhb-tool { position: absolute; top: 0; right: 0; }
+/* Keep Go visible on touch devices, where a tap may blur the field before click. */
+@media (hover: hover) and (pointer: fine) {
+  .lhb-address:not(:focus-within):not(:hover) .lhb-tool { visibility: hidden; }
+  .lhb-address:not(:focus-within):not(:hover) input { padding-right: 9px; }
+}
+.lhb-screen { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+/* Transparent sites expect a light canvas; do not recolor visited documents. */
+.lhb iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--dsw-alias-label-on-color); color-scheme: light; }
+.lhb progress {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 3px;
+  accent-color: var(--dsw-alias-state-business-primary);
+}
+.lhb-message {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  height: 100%;
+  gap: 10px;
+  padding: 24px;
+  overflow: auto;
+  color: var(--dsw-alias-label-secondary);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.lhb-message > * { flex: none; max-width: min(100%, 320px); }
+.lhb-hint { font-size: 12px; line-height: 18px; }
+.lhb-notice {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--dsw-radius-md);
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-module-platform);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: start;
+}
+.lhb-notice span { flex: 1 1 112px; }
+.lhb-action {
+  width: auto;
+  max-width: 100%;
+  padding: 0 10px;
+  border: 0.5px solid transparent;
+  color: var(--dsw-alias-label-primary);
+  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-border-l3);
+  font: inherit;
+}
+.lhb-issue {
+  flex: none;
+  max-height: 80px;
+  padding: 6px 12px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  background: var(--dsw-alias-state-warn-tertiary);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+.lhb-issue summary { cursor: pointer; border-radius: var(--dsw-radius-xs); }
+.lhb footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 10px;
+  border-top: 0.5px solid var(--dsw-alias-border-l3);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+.lhb-warning { margin-inline-start: auto; color: var(--dsw-alias-label-primary); }
+@media (pointer: coarse) {
+  .lhb { --lhb-control: 44px; }
+  .lhb-address input { font-size: 16px; }
+  .lhb-issue summary { line-height: 44px; }
+}
+/* Split panes can be narrow even when the viewport is wide. Keep the visual
+   and keyboard order identical when the address moves to its own line. */
+@container (max-width: 300px) {
+  .lhb-toolbar { height: auto; flex-wrap: wrap; }
+  .lhb-address { flex-basis: 100%; }
+  .lhb-message { padding: 12px; }
+}

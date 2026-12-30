@@ -1,11 +1,10 @@
 {
   "name": "@local/dsh-host-browser",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Host HTTP relay and client-side web viewer for the DSH right sidebar",
   "private": true,
   "type": "module",
   "engines": {
-    "dsh": "^0.3.0-rc.2 || 0.4.0-rc.1",
     "node": ">=20"
   },
   "exports": {

@@ -52,14 +52,19 @@ window.__ModuleLoader__.load({
         redirects:'Too many redirects.',host:'Host proxy',local:'Local rendering',missing:'Missing assets',denied:'DSH owner access required. Check your sign-in.',
       },
     }
+    // Regular-weight glyphs stay self-contained on hosts without the icon sprite.
     const paths = {
-      globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2.5 9h19m-19 6h19M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z',
-      back:'m14.5 5-7 7 7 7', forward:'m9.5 5 7 7-7 7', go:'M4 12h16m-7-7 7 7-7 7',
-      reload:'M20 11a8 8 0 1 0-2 6.5M20 4v7h-7', stop:'M6 6l12 12M6 18 18 6',
+      globe:'M14 8a6 6 0 1 1-12 0 6 6 0 1 1 12 0M2 8h12M8 2a2.25 6 0 1 0 0 12 2.25 6 0 1 0 0-12',
+      back:'M10 4 6.7 7.3a1 1 0 0 0 0 1.4L10 12', forward:'M6 4l3.3 3.3a1 1 0 0 1 0 1.4L6 12',
+      go:'M6.6 9.4a2.5 2.5 0 0 0 3.5 0l2.8-2.8a2.5 2.5 0 0 0-3.5-3.5l-.4.4M9.4 6.6a2.5 2.5 0 0 0-3.5 0L3.1 9.4a2.5 2.5 0 0 0 3.5 3.5l.4-.4',
+      reload:'M14.5 8a6.5 6.5 0 1 1-1.9-4.6l1.9 1.8m0-3.7v3.7h-3.7', stop:'M2.5 2.5l11 11m0-11-11 11',
     }
-    function Icon({name='globe',size=17,className,style}) {
-      return h('svg',{width:size,height:size,className,style,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',
-        strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:paths[name]}))
+    function Icon({name='globe',size,className,style}) {
+      const chevron=name==='back'||name==='forward'
+      const pixels=size??(chevron||name==='globe'?14:16)
+      return h('svg',{width:pixels,height:pixels,className,style,viewBox:chevron?'1 1 14 14':'0 0 16 16',
+        fill:'none',stroke:'currentColor',strokeWidth:pixels>16?1.3:1,strokeLinejoin:'round','aria-hidden':true},
+        h('path',{d:paths[name],vectorEffect:'non-scaling-stroke'}))
     }
     function Panel({t,useTabInfo}) {
       // DSH keeps hidden tabs mounted. Only a removed tab or an unmount owns cancellation.
@@ -172,30 +177,36 @@ window.__ModuleLoader__.load({
         }catch(e){if(!signal.aborted)reply({error:e.message||'network'})}
         finally{inflight.current--}
       }
-      const button=(name,onClick,disabled=false)=>h('button',{type:name==='go'?'submit':'button',
+      const button=(name,onClick,disabled=false)=>h('button',{className:'lhb-tool',type:name==='go'?'submit':'button',
         title:t(name),'aria-label':t(name),disabled,onClick},h(Icon,{name}))
       const at=index.current
+      const invalid=error==='invalid'&&!editing.current
+      const warning=page&&!pending&&!error&&[page.status>=400?'HTTP '+page.status:'',page.failed?t('missing')+': '+page.failed:''].filter(Boolean).join(' · ')
       return h('section',{className:'lhb','aria-label':t('title')},h('style',null,css),
-        h('form',{onSubmit:e=>{e.preventDefault();input.current.blur();void visit(url)}},
+        h('form',{className:'lhb-toolbar','aria-label':t('title'),onSubmit:e=>{e.preventDefault();input.current.blur();void visit(url)}},
           button('back',error?cancel:()=>visit(stack.current[at-1],at-1),pending||(error?!page:at<1)),
           button('forward',()=>visit(stack.current[at+1],at+1),at+1>=stack.current.length||pending),
           pending?button('stop',cancel):button('reload',()=>visit(current(),at),at<0),
-          h('div',{className:'address'},h('input',{ref:input,value:url,placeholder:t('address'),'aria-label':t('address'),
+          h('div',{className:'lhb-address'},h('input',{ref:input,value:url,placeholder:t('address'),'aria-label':t('address'),
+            'aria-invalid':invalid||undefined,'aria-describedby':invalid?`lhb-error-${tab}`:undefined,
             spellCheck:false,autoCapitalize:'none',autoComplete:'off',inputMode:'url',enterKeyHint:'go',maxLength:8192,
             onFocus:e=>e.target.select(),onChange:e=>{editing.current=true;setUrl(e.target.value)},
-            onKeyDown:e=>{e.stopPropagation();if(e.key==='Escape'){cancel();e.target.blur()}}}),button('go',undefined,!url.trim()))),
-        h('div',{className:'screen','aria-busy':pending},
+            onKeyDown:e=>{e.stopPropagation();if(e.key==='Escape'&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229){cancel();e.target.blur()}}}),
+            button('go',undefined,!url.trim()))),
+        h('div',{className:'lhb-screen','aria-busy':pending},
           !pending && !error && page ? h('iframe',{key:page.nonce,ref:frame,title:t('title'),sandbox:frameSandbox,referrerPolicy:'no-referrer',
             srcDoc:page.src,onFocus:()=>{editing.current=false;setUrl(current())}}) :
-            h('div',{className:'message',role:error?'alert':'status'},h(Icon,{size:34,className:'accent'}),
-              h('strong',null,t('title')),h('span',null,t(error||(pending?'loading':'hint'))),
-              !error&&!pending&&h('span',null,t('mode')),
-              error&&h('button',{className:'accent',onClick:()=>error==='invalid'?input.current.focus():visit(url)},t(error==='invalid'?'edit':'retry')),
-              progress&&h('span',null,`${progress.done} / ${progress.total}`)),
+            h('div',{className:'lhb-message'},error?
+              h('div',{className:'lhb-notice'},
+                h('span',{role:'alert',id:`lhb-error-${tab}`},t(error)),
+                h('button',{type:'button',className:'lhb-action',onClick:()=>error==='invalid'?input.current.focus():visit(url)},t(error==='invalid'?'edit':'retry'))) :
+              h('span',{role:'status'},t(pending?'loading':'hint')),
+              !error&&!pending&&h('span',{className:'lhb-hint'},t('mode')),
+              pending&&progress&&h('span',{'aria-hidden':true},`${progress.done} / ${progress.total}`)),
           pending&&h('progress',{'aria-label':t('loading'),value:progress?.done,max:progress?.total})),
-        issue&&!pending&&!error&&h('details',{className:'issue',open:issue===t('blocked')},h('summary',null,t('issue')),issue),
-        h('footer',null,h(Icon,{size:14}),h('span',null,`${t('host')} · ${t('local')}`),
-          page&&!pending&&!error&&h('span',{title:t('mode')},[page.status>=400?'HTTP '+page.status:'',page.failed?t('missing')+': '+page.failed:''].filter(Boolean).join(' · '))))
+        issue&&!pending&&!error&&h('details',{className:'lhb-issue',open:issue===t('blocked')},h('summary',null,t('issue')),issue),
+        h('footer',{title:t('mode')},h(Icon,{size:14}),h('span',null,`${t('host')} · ${t('local')}`),
+          warning&&h('span',{className:'lhb-warning',role:'status'},warning)))
     }
     return {
       inject:['slots','sidebarRightTabs','locale'],
